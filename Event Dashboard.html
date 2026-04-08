@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" /> <!-- sets character encoding -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!-- makes page responsive -->
+  <title>EventFlow Dashboard</title> <!-- page title -->
+
+  <!-- bootstrap css -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+  <!-- google font -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+
+  <!-- bootstrap icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: sans-serif;
+    }
+
+    .card {
+      border-radius: 16px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: #888;
+    }
+
+    .btn-edit {
+      background: #eef3fd;
+      color: #3b7aea;
+      width: 100%;
+    }
+
+    .btn-edit:hover {
+      background: #ddeafb;
+    }
+
+    .btn-delete {
+      background: #fef2f2;
+      color: #e03b3b;
+      width: 100%;
+    }
+
+    .btn-delete:hover {
+      background: #fde4e4;
+    }
+
+    .btn-search {
+      width: 50%;
+    }
+
+    .logo {
+      padding-bottom: 20px;
+      margin-bottom: 20px;
+    }
+
+    .event-blog {
+      background: #e4e9f0;
+      padding: 40px 0;
+    }
+
+    .hero {
+      padding: 40px 0;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- top hero section -->
+  <div class="hero">
+    <div class="container">
+      <h3 class="logo">Event <span class="text-primary">Dashboard</span></h3> <!-- heading -->
+    </div>
+
+    <hr style="border-top:1px solid gray;"> <!-- divider line -->
+
+    <div class="container">
+      <h1>Your <span>Events,</span> All in One Place</h1> <!-- main title -->
+      <p>Manage, track, and organize your upcoming events effortlessly.</p> <!-- subtitle -->
+    </div>
+  </div>
+
+  <!-- main event section -->
+  <div class="event-blog">
+    <div class="container">
+
+      <!-- search + add button -->
+      <div class="d-flex justify-content-between align-items-center mb-4" style="gap:20px;">
+        <input type="text" id="search" class="form-control btn-search" placeholder="Search events..." />
+        <!-- search input -->
+        <button class="btn btn-primary" id="openAddModal">+ Add Event</button> <!-- open modal -->
+      </div>
+
+      <!-- event cards container -->
+      <div id="eventsContainer" class="row g-4"></div>
+
+    </div>
+  </div>
+
+  <!-- modal for add/edit -->
+  <div class="modal fade" id="eventModal" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+
+        <!-- modal header -->
+        <div class="modal-header">
+          <h5 class="modal-title" id="modalTitle">Add Event</h5>
+          <button type="button" class="btn-close" id="closeModalBtn"></button> <!-- close button -->
+        </div>
+
+        <!-- modal body -->
+        <div class="modal-body">
+          <form id="eventForm">
+
+            <input type="hidden" id="eventId" /> <!-- hidden id for edit -->
+
+            <!-- event name -->
+            <div class="mb-3">
+              <label class="form-label">Event Name</label>
+              <input type="text" id="name" class="form-control" required>
+            </div>
+
+            <!-- date time -->
+            <div class="mb-3">
+              <label class="form-label">Date & Time</label>
+              <input type="datetime-local" id="datetime" class="form-control" required>
+            </div>
+
+            <!-- location -->
+            <div class="mb-3">
+              <label class="form-label">Location</label>
+              <input type="text" id="location" class="form-control" required>
+            </div>
+
+            <!-- save button -->
+            <button type="submit" class="btn btn-success w-100">Save Event</button>
+
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- bootstrap js -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+
+    let events = JSON.parse(localStorage.getItem('events')) || []; // get saved events
+    const container = document.getElementById('eventsContainer'); // event container
+    const form = document.getElementById('eventForm'); // form
+    const search = document.getElementById('search'); // search input
+    let modalInstance = null; // modal instance
+
+    // create or get modal
+    function getModal() {
+      if (!modalInstance) {
+        modalInstance = new bootstrap.Modal(document.getElementById('eventModal'));
+      }
+      return modalInstance;
+    }
+
+    // open add modal
+    document.getElementById('openAddModal').addEventListener('click', function () {
+      document.getElementById('modalTitle').textContent = 'Add Event';
+      form.reset(); // clear form
+      document.getElementById('eventId').value = '';
+      getModal().show(); // show modal
+    });
+
+    // close modal
+    document.getElementById('closeModalBtn').addEventListener('click', function () {
+      getModal().hide();
+    });
+
+    // save data in localStorage
+    function saveToStorage() {
+      localStorage.setItem('events', JSON.stringify(events));
+    }
+
+    // display events
+    function renderEvents(filter = "") {
+      container.innerHTML = ""; // clear container
+
+      // filter events by search
+      const filtered = events.filter(e => e.name.toLowerCase().includes(filter.toLowerCase()));
+
+      // show empty message
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="empty-state">No events found</div>';
+        return;
+      }
+
+      // loop events
+      filtered.forEach(event => {
+        const col = document.createElement('div');
+        col.className = 'col-md-4';
+
+        // event card html
+        col.innerHTML = `
+        <div class="card p-3 shadow-sm">
+          <h5>${event.name}</h5>
+          <p><i class="bi bi-calendar3 text-primary"></i> ${new Date(event.datetime).toLocaleString()}</p>
+          <p><i class="bi bi-geo-alt text-primary"></i> ${event.location}</p>
+          <div class="d-flex" style="gap:10px;">
+            <button class="btn btn-sm btn-edit" onclick="editEvent(${event.id})">Edit</button>
+            <button class="btn btn-sm btn-delete" onclick="deleteEvent(${event.id})">Delete</button>
+          </div>
+        </div>`;
+
+        container.appendChild(col); // add to page
+      });
+    }
+
+    // form submit
+    form.addEventListener('submit', function (e) {
+      e.preventDefault(); // stop reload
+
+      const id = document.getElementById('eventId').value;
+      const name = document.getElementById('name').value;
+      const datetime = document.getElementById('datetime').value;
+      const location = document.getElementById('location').value;
+
+      // prevent past date
+      if (new Date(datetime) < new Date()) {
+        alert('Date cannot be in the past');
+        return;
+      }
+
+      // update event
+      if (id) {
+        events = events.map(e => e.id == id ? { id: +id, name, datetime, location } : e);
+      } else {
+        // add new event
+        events.push({ id: Date.now(), name, datetime, location });
+      }
+
+      saveToStorage(); // save data
+      renderEvents(); // refresh UI
+      form.reset(); // clear form
+      document.getElementById('eventId').value = '';
+      getModal().hide(); // close modal
+    });
+
+    // edit event
+    function editEvent(id) {
+      const event = events.find(e => e.id === id);
+
+      document.getElementById('modalTitle').textContent = 'Edit Event';
+      document.getElementById('eventId').value = event.id;
+      document.getElementById('name').value = event.name;
+      document.getElementById('datetime').value = event.datetime;
+      document.getElementById('location').value = event.location;
+
+      getModal().show(); // open modal
+    }
+
+    // delete event
+    function deleteEvent(id) {
+      if (confirm('Are you sure you want to delete this event?')) {
+        events = events.filter(e => e.id !== id);
+        saveToStorage();
+        renderEvents();
+      }
+    }
+
+    // search input
+    search.addEventListener('input', () => renderEvents(search.value));
+
+    renderEvents(); // initial load
+
+  </script>
+
+</body>
+
+</html>
